@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>HACKATHON — PDF Viewer</title>
+  <style>
+    :root{--bg:#0f1720;--card:#0b1220;--accent:#4f46e5;--muted:#9ca3af;color-scheme:dark}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial; background:linear-gradient(180deg,#061024 0%, #07142a 100%);color:#e6eef8;display:flex;flex-direction:column;min-height:100vh}
+    header{padding:18px 20px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+    .title{display:flex;gap:12px;align-items:center}
+    h1{font-size:18px;margin:0}
+    .controls{display:flex;gap:8px}
+    button{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;color:inherit;cursor:pointer}
+    button:hover{border-color:rgba(255,255,255,0.12);transform:translateY(-1px)}
+    main{padding:12px 20px;flex:1}
+    .viewer{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 6px 24px rgba(2,6,23,0.6);height:80vh}
+    iframe{border:0;width:100%;height:100%}
+    .fallback{padding:18px;color:var(--muted);text-align:center}
+    a.link{color:var(--accent);text-decoration:none}
+    footer{font-size:12px;color:var(--muted);padding:12px 20px;text-align:right}
+    @media (max-width:640px){header{padding:12px}main{padding:12px}h1{font-size:16px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="#4f46e5" stroke-width="1.5"/><path d="M8 12h8" stroke="#4f46e5" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <div>
+        <h1>HACKATHON.pdf — viewer</h1>
+        <div style="font-size:12px;color:var(--muted)">Place this HTML file in the same folder as <strong>HACKATHON.pdf</strong></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="openBtn" title="Open PDF in a new tab">Open in new tab</button>
+      <button id="downloadBtn" title="Download PDF">Download</button>
+      <button id="printBtn" title="Print PDF">Print</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="viewer" id="viewer">
+      <!-- The iframe will try to display the PDF in-browser. If the browser cannot render PDFs, the fallback below will be shown. -->
+      <iframe id="pdfFrame" src="HACKATHON.pdf" title="HACKATHON PDF"></iframe>
+    </div>
+
+    <div class="fallback" id="fallback" style="display:none">
+      Your browser couldn't render the PDF inline. You can <a class="link" id="fallbackOpen" href="HACKATHON.pdf" target="_blank" rel="noopener">open the PDF in a new tab</a> or <a class="link" id="fallbackDownload" href="HACKATHON.pdf" download>download it</a>.
+    </div>
+  </main>
+
+  <footer>
+    Tip: To host on a website, upload both files to the same folder on your server. If you want an embeddable, full-featured viewer (with thumbnails/search), say so and I can add PDF.js for you.
+  </footer>
+
+  <script>
+    const pdfUrl = 'HACKATHON.pdf';
+    const openBtn = document.getElementById('openBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const printBtn = document.getElementById('printBtn');
+    const pdfFrame = document.getElementById('pdfFrame');
+    const fallback = document.getElementById('fallback');
+
+    openBtn.addEventListener('click', ()=> window.open(pdfUrl, '_blank', 'noopener'));
+
+    downloadBtn.addEventListener('click', ()=>{
+      const a = document.createElement('a');
+      a.href = pdfUrl;
+      a.download = 'HACKATHON.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
+
+    printBtn.addEventListener('click', async ()=>{
+      try{
+        // attempt to print the PDF inside the iframe
+        pdfFrame.contentWindow.focus();
+        pdfFrame.contentWindow.print();
+      }catch(e){
+        // fallback: open in new tab and let user print from there
+        window.open(pdfUrl, '_blank', 'noopener');
+      }
+    });
+
+    // detect if the iframe failed to load the PDF (simple check: if iframe's document is empty)
+    function checkIframe(){
+      try{
+        const doc = pdfFrame.contentDocument || pdfFrame.contentWindow.document;
+        // some browsers block access to PDF plugin; if we can access body and it's short, assume failure
+        if(doc && doc.body && doc.body.children.length < 2){
+          fallback.style.display = 'block';
+        }
+      }catch(e){
+        // cross-origin or plugin; don't show fallback aggressively
+      }
+    }
+
+    // run check after a short delay
+    setTimeout(checkIframe, 800);
+  </script>
+</body>
+</html>
